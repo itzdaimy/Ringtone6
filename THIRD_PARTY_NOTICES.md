@@ -4,7 +4,7 @@ The [MIT license](LICENSE) covers Ringtone6's original code. The components belo
 
 | Component | Use | License and notices |
 | --- | --- | --- |
-| [Concentus 2.2.2](https://www.nuget.org/packages/Concentus/2.2.2) | Opus encoding of the ringtone and decoding during validation | [BSD license and Opus notice](licenses/CONCENTUS-LICENSE.txt) |
+| [Concentus 2.2.3](https://www.nuget.org/packages/Concentus/2.2.3) | Opus encoding of the ringtone and decoding during validation | [BSD license and Opus notice](licenses/CONCENTUS-LICENSE.txt) |
 | [NAudio.Core and NAudio.Wasapi 3.3.0](https://github.com/naudio/NAudio) | WAV reading, resampling, channel mapping, and MP3 decoding through Windows Media Foundation | [MIT, Mark Heath](licenses/NAUDIO-LICENSE.txt) |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime) | Dependency of Concentus | MIT, .NET Foundation and contributors |
 
