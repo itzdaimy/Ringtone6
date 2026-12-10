@@ -1,0 +1,65 @@
+﻿<Window x:Class="Ringtone6.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ringtone6" Width="580" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource FilePaneBrush}"
+        Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" Loaded="WindowLoaded" Closing="WindowClosing">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource ChromeBrush}" BorderBrush="{StaticResource DividerBrush}"
+                BorderThickness="0,0,0,1" Padding="8,6">
+            <DockPanel>
+                <ToggleButton x:Name="SafeModeToggle" DockPanel.Dock="Right" Style="{StaticResource ToolbarToggle}"
+                              Click="SafeModeClicked" AutomationProperties.Name="Safe mode"
+                              ToolTip="Install into a separate copy of the game with its own launcher, leaving the installed game untouched">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource ToolbarIcon}" Text="&#xE83D;" />
+                        <AccessText Text="_Safe mode" />
+                    </StackPanel>
+                </ToggleButton>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ChooseButton" Style="{StaticResource ToolbarButton}" Click="ChooseClicked"
+                            AutomationProperties.Name="Choose audio file" ToolTip="Set a WAV or MP3 file as the default ringtone">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolbarIcon}" Text="&#xE8D6;" Foreground="{StaticResource AudioIconBrush}" />
+                            <AccessText Text="_Choose audio file…" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RestoreButton" Style="{StaticResource ToolbarButton}" Click="RestoreClicked" Margin="2,0,0,0"
+                            IsEnabled="False" AutomationProperties.Name="Restore stock ringtone"
+                            ToolTip="Put the game's own default ringtone back">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolbarIcon}" Text="&#xE7A7;" />
+                            <AccessText Text="_Restore stock" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LauncherButton" Style="{StaticResource ToolbarButton}" Click="LauncherClicked" Margin="2,0,0,0"
+                            IsEnabled="False" AutomationProperties.Name="Show launcher"
+                            ToolTip="Show the launcher that starts the game with this ringtone">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolbarIcon}" Text="&#xE838;" />
+                            <AccessText Text="Show _launcher" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <StackPanel Grid.Row="1" Margin="16,14,16,16">
+            <TextBlock x:Name="ModeText" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="RingtoneText" Margin="0,4,0,0" FontSize="16" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" Text="Checking the game…" />
+            <TextBlock x:Name="StatusText" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <ProgressBar x:Name="WorkProgress" Grid.Row="2" Height="3" Maximum="1" BorderThickness="0"
+                     Foreground="{StaticResource FocusBrush}" Background="Transparent" Visibility="Hidden" />
+    </Grid>
+</Window>
