@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 using Ringtone6.Core.Game;
 
 namespace Ringtone6.Core.Audio;
@@ -32,29 +33,33 @@ public sealed record RingtoneClip(short[] Samples, int AudioFrames, bool Trimmed
         bool trimmed;
         try
         {
-            using var reader = new MediaFoundationReader(path);
-            using var resampler = new MediaFoundationResampler(reader, new WaveFormat(RingtoneFormat.SampleRate, 16, RingtoneFormat.Channels))
-            {
-                ResamplerQuality = 60,
-            };
-            var playable = MemoryMarshal.AsBytes(samples.AsSpan(0, build.PlayableFrames * RingtoneFormat.Channels));
+            using var reader = OpenReader(path);
+            var source = ToRingtoneFormat(reader.ToSampleProvider());
+            var playableSamples = build.PlayableFrames * RingtoneFormat.Channels;
+            var buffer = new float[RingtoneFormat.SampleRate * RingtoneFormat.Channels / 10];
             var filled = 0;
-            while (filled < playable.Length)
+            while (filled < playableSamples)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var read = resampler.Read(playable[filled..]);
+                var read = source.Read(buffer.AsSpan(0, Math.Min(buffer.Length, playableSamples - filled)));
                 if (read == 0)
                 {
                     break;
                 }
 
+                for (var index = 0; index < read; index++)
+                {
+                    samples[filled + index] = ToPcm16(buffer[index]);
+                }
+
                 filled += read;
             }
 
-            audioFrames = filled / (2 * RingtoneFormat.Channels);
-            trimmed = audioFrames == build.PlayableFrames && resampler.Read(new byte[4096]) > 0;
+            audioFrames = filled / RingtoneFormat.Channels;
+            trimmed = filled == playableSamples && source.Read(buffer) > 0;
         }
-        catch (Exception error) when (error is COMException or InvalidDataException or ArgumentException or InvalidOperationException or IOException)
+        catch (Exception error) when (error is COMException or InvalidDataException or ArgumentException or InvalidOperationException
+            or IOException or FormatException or NotSupportedException)
         {
             throw new RingtoneException($"{name} could not be read as audio. Choose a working WAV or MP3 file.", error);
         }
@@ -71,6 +76,46 @@ public sealed record RingtoneClip(short[] Samples, int AudioFrames, bool Trimmed
 
         return new RingtoneClip(samples, audioFrames, trimmed);
     }
+
+    private static WaveStream OpenReader(string path)
+    {
+        if (Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase))
+        {
+            var wave = new WaveFileReader(path);
+            if (wave.WaveFormat.Encoding is WaveFormatEncoding.Pcm or WaveFormatEncoding.IeeeFloat or WaveFormatEncoding.Extensible)
+            {
+                return wave;
+            }
+
+            wave.Dispose();
+        }
+
+        return new MediaFoundationReader(path);
+    }
+
+    private static ISampleProvider ToRingtoneFormat(ISampleProvider source)
+    {
+        var stereo = source.WaveFormat.Channels switch
+        {
+            1 => new MonoToStereoSampleProvider(source),
+            2 => source,
+            _ => FrontChannels(source),
+        };
+        return stereo.WaveFormat.SampleRate == RingtoneFormat.SampleRate
+            ? stereo
+            : new WdlResamplingSampleProvider(stereo, RingtoneFormat.SampleRate);
+    }
+
+    private static MultiplexingSampleProvider FrontChannels(ISampleProvider source)
+    {
+        var front = new MultiplexingSampleProvider([source], RingtoneFormat.Channels);
+        front.ConnectInputToOutput(0, 0);
+        front.ConnectInputToOutput(1, 1);
+        return front;
+    }
+
+    private static short ToPcm16(float sample) =>
+        (short)Math.Clamp(Math.Round(sample * short.MaxValue), short.MinValue, short.MaxValue);
 
     private static void FadeOut(short[] samples, int endFrame)
     {

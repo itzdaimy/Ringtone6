@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Format, build, check, and publish
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Ringtone6.slnx
+
+      - name: Verify formatting
+        run: dotnet format Ringtone6.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build Ringtone6.slnx -c Release --no-restore
+
+      - name: Run checks
+        run: dotnet run --project tests/Ringtone6.Checks/Ringtone6.Checks.csproj -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish src/Ringtone6.App/Ringtone6.App.csproj -c Release -r win-x64 --self-contained false --output publish
+
+      - name: Upload app
+        uses: actions/upload-artifact@v5
+        with:
+          name: Ringtone6-win-x64
+          path: publish
+          if-no-files-found: error
+          retention-days: 14

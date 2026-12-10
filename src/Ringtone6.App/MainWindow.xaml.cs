@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -198,7 +198,7 @@ public partial class MainWindow : Window
         {
             RingtoneStatus.Custom => $"Start the game with {description.LauncherPath}.",
             RingtoneStatus.Stock => "Choose a WAV or MP3 file to replace the default ringtone.",
-            RingtoneStatus.NotPrepared => "Safe mode copies the game's 28.5 GB audio archive on first use and leaves the installed game untouched.",
+            RingtoneStatus.NotPrepared => $"Safe mode copies the game's {installer.Build.ArchiveLength / (1024.0 * 1024 * 1024):0.0} GB audio archive on first use and leaves the installed game untouched.",
             RingtoneStatus.Unknown => $"The game's sound bank does not match GTA VI build {installer.Build.Version}.",
             _ => null,
         };

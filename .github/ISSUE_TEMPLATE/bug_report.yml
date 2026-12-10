@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Ringtone6 doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Keep game files, saves, and personal paths out of this report. Report security problems privately as described in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Ringtone6 version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Normal
+        - Safe
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Windows version, GTA VI build, and LarpCity version
+      placeholder: Windows 11 24H2, GTA VI 1.0.2.1, LarpCity v1.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Choose an MP3 file in Normal mode
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: Include the exact status message from the window.
+    validations:
+      required: true
+  - type: textarea
+    id: audio
+    attributes:
+      label: Audio file details
+      description: For audio problems, give the format, length, sample rate, and channel count.

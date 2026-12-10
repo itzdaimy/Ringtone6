@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the release
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Match the tag to the project version
+        shell: pwsh
+        run: |
+          $version = (dotnet msbuild src/Ringtone6.App/Ringtone6.App.csproj -getProperty:Version).Trim()
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME does not match <Version>$version</Version> in Directory.Build.props."
+          }
+
+      - name: Restore
+        run: dotnet restore Ringtone6.slnx
+
+      - name: Build
+        run: dotnet build Ringtone6.slnx -c Release --no-restore
+
+      - name: Run checks
+        run: dotnet run --project tests/Ringtone6.Checks/Ringtone6.Checks.csproj -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish src/Ringtone6.App/Ringtone6.App.csproj -c Release -r win-x64 --self-contained false --output publish
+
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath Ringtone6-win-x64.zip
+
+      - name: Create the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME Ringtone6-win-x64.zip --title "Ringtone6 $env:GITHUB_REF_NAME" --generate-notes

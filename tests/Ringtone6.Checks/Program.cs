@@ -1,4 +1,4 @@
-﻿using Ringtone6.Core;
+using Ringtone6.Core;
 using Ringtone6.Core.Audio;
 using Ringtone6.Core.Game;
 using Ringtone6.Core.Install;
@@ -36,11 +36,21 @@ try
         Expect(tail.ToArray().All(sample => Math.Abs((int)sample) < 100), "faded tail");
     });
 
+    Check("a 48 kHz stereo float WAV keeps its length and level", () =>
+    {
+        var clip = RingtoneClip.Read(WriteTone(workspace, "float.wav", seconds: 2, sampleRate: 48_000, channels: 2, floatingPoint: true), build);
+        Expect(!clip.Trimmed && clip.AudioFrames == 2 * RingtoneFormat.SampleRate, "exact length");
+        var peak = clip.Samples.Take(clip.AudioFrames * RingtoneFormat.Channels).Max(sample => Math.Abs((int)sample));
+        Expect(Math.Abs(peak - short.MaxValue / 2) < 64, "level preserved");
+    });
+
     Check("a file that is not audio is rejected", () =>
     {
         var path = Path.Combine(workspace.FullName, "notes.mp3");
         File.WriteAllText(path, "this is not audio");
         ExpectThrows<RingtoneException>(() => RingtoneClip.Read(path, build));
+        File.Copy(path, Path.ChangeExtension(path, ".wav"));
+        ExpectThrows<RingtoneException>(() => RingtoneClip.Read(Path.ChangeExtension(path, ".wav"), build));
         ExpectThrows<RingtoneException>(() => RingtoneClip.Read(Path.ChangeExtension(path, ".txt"), build));
     });
 
@@ -143,27 +153,40 @@ static T ExpectThrows<T>(Action action) where T : Exception
     throw new InvalidOperationException($"expected {typeof(T).Name}");
 }
 
-static string WriteTone(DirectoryInfo directory, string name, int seconds)
+static string WriteTone(DirectoryInfo directory, string name, int seconds, int sampleRate = 44_100, short channels = 1, bool floatingPoint = false)
 {
-    const int sampleRate = 44_100;
     var path = Path.Combine(directory.FullName, name);
     var frames = seconds * sampleRate;
+    var bytesPerSample = (short)(floatingPoint ? 4 : 2);
+    var blockAlign = (short)(channels * bytesPerSample);
+    var dataLength = frames * blockAlign;
     using var writer = new BinaryWriter(File.Create(path));
     writer.Write("RIFF"u8);
-    writer.Write(36 + frames * 2);
+    writer.Write(36 + dataLength);
     writer.Write("WAVEfmt "u8);
     writer.Write(16);
-    writer.Write((short)1);
-    writer.Write((short)1);
+    writer.Write((short)(floatingPoint ? 3 : 1));
+    writer.Write(channels);
     writer.Write(sampleRate);
-    writer.Write(sampleRate * 2);
-    writer.Write((short)2);
-    writer.Write((short)16);
+    writer.Write(sampleRate * blockAlign);
+    writer.Write(blockAlign);
+    writer.Write((short)(bytesPerSample * 8));
     writer.Write("data"u8);
-    writer.Write(frames * 2);
+    writer.Write(dataLength);
     for (var frame = 0; frame < frames; frame++)
     {
-        writer.Write((short)(12000 * Math.Sin(2 * Math.PI * 880 * frame / sampleRate)));
+        var level = 0.5 * Math.Sin(2 * Math.PI * 880 * frame / sampleRate);
+        for (var channel = 0; channel < channels; channel++)
+        {
+            if (floatingPoint)
+            {
+                writer.Write((float)level);
+            }
+            else
+            {
+                writer.Write((short)Math.Round(level * short.MaxValue));
+            }
+        }
     }
 
     return path;
